@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لمّ المتراكمات | رفيقك للحاق بدروسك</title>
+<meta name="description" content="تطبيق عربي يساعدك تلمّ متراكماتك الدراسية: مدير متراكمات، مؤقت تركيز، مهام يومية، وتحفيز مستمر.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --radius:20px;
+  --font:'Cairo','Tajawal','IBM Plex Sans Arabic',system-ui,sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#0f1226; --bg2:#181c3a; --card:#1d2247; --card2:#232a55;
+  --text:#eef0ff; --muted:#9aa0d0; --accent:#7c8cff; --accent2:#4de3c2;
+  --glow:rgba(124,140,255,.45); --ring:#2a3163; --shadow:rgba(0,0,0,.5);
+  --grad:linear-gradient(135deg,#0f1226,#1b1f42 60%,#141834);
+}
+[data-theme="light"]{
+  --bg:#fdf8ef; --bg2:#ffffff; --card:#ffffff; --card2:#f4f7ff;
+  --text:#1c2440; --muted:#64708f; --accent:#2563eb; --accent2:#0d9488;
+  --glow:rgba(37,99,235,.28); --ring:#e3e9f7; --shadow:rgba(60,72,120,.14);
+  --grad:linear-gradient(135deg,#fdf8ef,#eef4ff 60%,#e8fbF6);
+}
+[data-theme="forest"]{
+  --bg:#0c1f16; --bg2:#123324; --card:#173d2b; --card2:#1d4a35;
+  --text:#eafaf1; --muted:#9cc7ae; --accent:#34d399; --accent2:#e8b04b;
+  --glow:rgba(52,211,153,.4); --ring:#1f5138; --shadow:rgba(0,0,0,.5);
+  --grad:linear-gradient(135deg,#0c1f16,#123324 60%,#0e2a1d);
+}
+[data-theme="sunset"]{
+  --bg:#241031; --bg2:#331543; --card:#3a1a4e; --card2:#452058;
+  --text:#fff3ec; --muted:#cfa8d8; --accent:#fb923c; --accent2:#c084fc;
+  --glow:rgba(251,146,60,.4); --ring:#4c2564; --shadow:rgba(0,0,0,.5);
+  --grad:linear-gradient(135deg,#241031,#3d1a52 55%,#57204a);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font); background:var(--grad); color:var(--text);
+  min-height:100vh; transition:background .5s ease,color .4s ease;
+  overflow-x:hidden;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(600px 400px at 85% -5%, var(--glow), transparent 65%),
+    radial-gradient(500px 350px at 5% 100%, var(--glow), transparent 60%);
+  opacity:.55; transition:opacity .5s;
+}
+#confettiCanvas{position:fixed;inset:0;pointer-events:none;z-index:9999}
+.app{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 18px 80px}
+
+/* ---------- Navbar ---------- */
+nav{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:16px 4px;position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px);
+  background:color-mix(in srgb, var(--bg) 72%, transparent);
+  border-bottom:1px solid color-mix(in srgb, var(--muted) 18%, transparent);
+}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.25rem}
+.logo .cube{
+  width:42px;height:42px;display:grid;place-items:center;font-size:1.35rem;
+  background:linear-gradient(145deg,var(--accent),var(--accent2));
+  border-radius:14px;transform:rotate(-6deg);
+  box-shadow:0 8px 18px var(--glow), inset 0 -4px 8px rgba(0,0,0,.25), inset 0 3px 6px rgba(255,255,255,.35);
+  animation:floaty 4s ease-in-out infinite;
+}
+@keyframes floaty{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(-3deg) translateY(-5px)}}
+.nav-spacer{flex:1}
+.pill{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;
+  background:var(--card);border:1px solid color-mix(in srgb,var(--muted) 22%,transparent);
+  font-weight:700;font-size:.9rem;box-shadow:0 3px 10px var(--shadow);
+}
+.pill .flame{font-size:1.1rem;filter:drop-shadow(0 0 6px orange)}
+.theme-switch{display:flex;gap:6px;background:var(--card);padding:6px;border-radius:999px;border:1px solid color-mix(in srgb,var(--muted) 22%,transparent)}
+.dot{
+  width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;
+  transition:transform .2s,border-color .2s;
+}
+.dot:hover{transform:scale(1.15)}
+.dot.active{border-color:var(--text);transform:scale(1.12)}
+.dot[data-t="dark"]{background:linear-gradient(135deg,#181c3a,#7c8cff)}
+.dot[data-t="light"]{background:linear-gradient(135deg,#fff,#2563eb)}
+.dot[data-t="forest"]{background:linear-gradient(135deg,#123324,#34d399)}
+.dot[data-t="sunset"]{background:linear-gradient(135deg,#331543,#fb923c)}
+
+/* ---------- Hero / quotes ---------- */
+.hero{margin:34px 0 26px;text-align:center;animation:rise .7s ease both}
+.hero h1{font-size:clamp(1.7rem,4.5vw,2.8rem);font-weight:900;line-height:1.5}
+.hero h1 .hl{
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p{color:var(--muted);margin-top:8px;font-size:1.02rem}
+.quote-box{
+  margin:18px auto 0;max-width:640px;display:flex;align-items:center;gap:12px;justify-content:center;
+  background:var(--card);border:1px solid color-mix(in srgb,var(--muted) 20%,transparent);
+  border-radius:var(--radius);padding:14px 18px;box-shadow:0 6px 20px var(--shadow);
+}
+.quote-box .q{font-weight:600;min-height:1.6em;transition:opacity .3s}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+/* ---------- Buttons ---------- */
+button{font-family:var(--font)}
+.btn{
+  border:none;cursor:pointer;border-radius:14px;padding:11px 20px;font-weight:800;font-size:.95rem;
+  color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 6px 16px var(--glow), inset 0 -3px 6px rgba(0,0,0,.22), inset 0 2px 4px rgba(255,255,255,.3);
+  transition:transform .15s,box-shadow .2s,filter .2s;
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn:active{transform:translateY(1px) scale(.97)}
+.btn.ghost{
+  background:var(--card2);color:var(--text);
+  box-shadow:0 3px 10px var(--shadow);border:1px solid color-mix(in srgb,var(--muted) 25%,transparent);
+}
+.btn.small{padding:7px 13px;font-size:.83rem;border-radius:11px}
+.icon-btn{
+  border:none;cursor:pointer;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:var(--card2);font-size:1rem;transition:transform .15s,background .2s;
+  border:1px solid color-mix(in srgb,var(--muted) 22%,transparent);
+}
+.icon-btn:hover{transform:scale(1.1)}
+
+/* ---------- Cards & layout ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:26px}
+.card{
+  background:var(--card);border-radius:var(--radius);padding:22px;
+  border:1px solid color-mix(in srgb,var(--muted) 18%,transparent);
+  box-shadow:0 10px 28px var(--shadow);
+  transition:transform .25s,box-shadow .3s;
+  animation:rise .7s ease both;
+}
+.card:hover{transform:translateY(-3px)}
+.card.full{grid-column:1/-1}
+.card h2{display:flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:800;margin-bottom:16px}
+.icon3d{
+  width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:1.4rem;border-radius:14px;
+  background:linear-gradient(145deg,var(--card2),color-mix(in srgb,var(--card2) 60%,var(--accent)));
+  box-shadow:0 6px 14px var(--shadow), inset 0 -4px 7px rgba(0,0,0,.2), inset 0 3px 5px rgba(255,255,255,.22);
+  transform:perspective(300px) rotateX(8deg);
+  text-shadow:0 2px 3px rgba(0,0,0,.35);
+}
+
+/* ---------- Dua card ---------- */
+.dua{
+  position:relative;overflow:hidden;text-align:center;
+  background:linear-gradient(160deg,var(--card),color-mix(in srgb,var(--card) 55%,var(--accent)));
+}
+.dua::after{
+  content:"";position:absolute;inset:-40%;pointer-events:none;
+  background:radial-gradient(circle at 50% 0%,var(--glow),transparent 55%);
+  animation:glowPulse 5s ease-in-out infinite;
+}
+@keyframes glowPulse{0%,100%{opacity:.5}50%{opacity:1}}
+.dua .lamp{font-size:2.2rem;filter:drop-shadow(0 0 14px var(--accent2))}
+.dua p{
+  position:relative;z-index:1;font-size:1.18rem;line-height:2.3;font-weight:700;
+  margin:10px auto;max-width:760px;
+}
+.dua .src{color:var(--muted);font-size:.85rem;font-weight:500}
+.copy-row{display:flex;gap:10px;justify-content:center;margin-top:14px;position:relative;z-index:1}
+
+/* ---------- Stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{
+  background:var(--card2);border-radius:16px;padding:16px;text-align:center;
+  border:1px solid color-mix(in srgb,var(--muted) 16%,transparent);
+  transition:transform .2s;
+}
+.stat:hover{transform:translateY(-4px) scale(1.02)}
+.stat .n{font-size:1.7rem;font-weight:900;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat .l{color:var(--muted);font-size:.82rem;font-weight:600;margin-top:2px}
+.stat .e{font-size:1.4rem}
+
+/* ---------- Backlog ---------- */
+.form-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+input,select{
+  font-family:var(--font);background:var(--card2);color:var(--text);
+  border:1px solid color-mix(in srgb,var(--muted) 30%,transparent);
+  border-radius:12px;padding:11px 14px;font-size:.92rem;outline:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+input::placeholder{color:var(--muted)}
+.subject{
+  background:var(--card2);border-radius:16px;padding:16px;margin-bottom:14px;
+  border:1px solid color-mix(in srgb,var(--muted) 16%,transparent);
+  animation:rise .45s ease both;
+}
+.subject .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.subject .name{font-weight:800;font-size:1.02rem}
+.subject .plan{color:var(--muted);font-size:.85rem;margin:6px 0 10px;font-weight:600}
+.bar{height:12px;background:var(--ring);border-radius:999px;overflow:hidden;position:relative}
+.bar>i{
+  display:block;height:100%;border-radius:999px;width:0;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  box-shadow:0 0 10px var(--glow);
+  transition:width .8s cubic-bezier(.22,1,.36,1);
+}
+.subject .foot{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.subject .pct{font-weight:800;font-size:.85rem;color:var(--accent2)}
+.overall{margin-top:6px}
+.overall .row{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;margin-bottom:8px}
+
+/* ---------- Todo ---------- */
+.todo{
+  display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:14px;
+  padding:11px 14px;margin-bottom:10px;cursor:grab;
+  border:1px solid color-mix(in srgb,var(--muted) 16%,transparent);
+  transition:transform .2s,opacity .3s;animation:rise .4s ease both;
+}
+.todo.dragging{opacity:.4;transform:scale(.98)}
+.todo.done{opacity:.55}
+.todo.done .txt{text-decoration:line-through}
+.todo .txt{flex:1;font-weight:600}
+.tag{font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;color:#fff}
+.tag.urgent{background:#e11d48}.tag.important{background:#d97706}.tag.review{background:#0d9488}
+.check{
+  width:26px;height:26px;flex:none;border-radius:9px;border:2px solid var(--muted);cursor:pointer;
+  display:grid;place-items:center;background:transparent;transition:all .2s;font-size:.85rem;color:#fff;
+}
+.check.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+.xp-float{position:fixed;z-index:9998;font-weight:900;color:var(--accent2);pointer-events:none;animation:xpUp 1.1s ease forwards;font-size:1.05rem;text-shadow:0 2px 8px var(--shadow)}
+@keyframes xpUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-60px)}}
+
+/* ---------- Timer ---------- */
+.timer-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ring-box{position:relative;width:230px;height:230px}
+.ring-box svg{transform:rotate(-90deg);width:100%;height:100%}
+.ring-bg{fill:none;stroke:var(--ring);stroke-width:12}
+.ring-fg{
+  fill:none;stroke:url(#ringGrad);stroke-width:12;stroke-linecap:round;
+  transition:stroke-dashoffset .6s cubic-bezier(.22,1,.36,1);
+  filter:drop-shadow(0 0 8px var(--glow));
+}
+.ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ring-label .t{font-size:2.6rem;font-weight:900;font-variant-numeric:tabular-nums}
+.ring-label .s{color:var(--muted);font-weight:700;font-size:.85rem}
+.modes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.modes .btn.small.off{background:var(--card2);color:var(--text);box-shadow:0 3px 10px var(--shadow)}
+.custom-row{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--muted);font-size:.85rem;font-weight:600}
+.custom-row input{width:64px;text-align:center}
+.timer-controls{display:flex;gap:10px}
+.sounds{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:4px}
+.sound{
+  display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:14px;padding:10px 12px;
+  border:1px solid color-mix(in srgb,var(--muted) 16%,transparent);
+}
+.sound .e{font-size:1.25rem;filter:drop-shadow(0 2px 4px var(--shadow))}
+.sound .col{flex:1;display:flex;flex-direction:column;gap:4px}
+.sound .n{font-size:.8rem;font-weight:700}
+.sound input[type=range]{width:100%;padding:0;accent-color:var(--accent);height:20px;border:none;background:transparent}
+.sound.off{opacity:.55}
+
+/* ---------- Zen ---------- */
+#zen{
+  position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  background:var(--grad);
+}
+#zen.open{display:flex;animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+#zen .ring-box{width:min(72vw,330px);height:min(72vw,330px)}
+#zen .ring-label .t{font-size:clamp(2.6rem,10vw,4rem)}
+#zen .task{color:var(--muted);font-weight:700;font-size:1.05rem;max-width:80vw;text-align:center}
+
+footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:44px;font-weight:600}
+.empty{color:var(--muted);font-size:.88rem;font-weight:600;text-align:center;padding:14px 0}
+
+@media (max-width:860px){
+  .grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .sounds{grid-template-columns:1fr}
+  .ring-box{width:200px;height:200px}
+  nav{gap:8px}
+  .logo{font-size:1.05rem}
+}
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div class="app">
+
+  <nav>
+    <div class="logo"><span class="cube">📚</span><span>لمّ المتراكمات</span></div>
+    <div class="nav-spacer"></div>
+    <div class="pill" title="سلسلة الالتزام اليومي"><span class="flame">🔥</span><span id="navStreak">0</span></div>
+    <div class="pill" title="نقاط الخبرة"><span>⭐</span><span id="navXP">0 XP</span></div>
+    <div class="theme-switch" title="تغيير الثيم">
+      <div class="dot active" data-t="dark" title="الوضع الليلي الهادئ"></div>
+      <div class="dot" data-t="light" title="الوضع النهاري المشرق"></div>
+      <div class="dot" data-t="forest" title="تركيز الغابة"></div>
+      <div class="dot" data-t="sunset" title="غروب هادئ"></div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <h1>خلّيك لاحق دروسك، <span class="hl">مش لاحقك همّها</span></h1>
+    <p>رتّب متراكماتك، ركّز بجلسات بومودورو، واكسب نقاطًا على كل إنجاز.</p>
+    <div class="quote-box">
+      <span style="font-size:1.3rem">💬</span>
+      <div class="q" id="quoteText">العلم يبنى درسًا درسًا، وابدأ الآن.</div>
+      <button class="btn small ghost" id="motivateBtn">حفّزني ✨</button>
+    </div>
+  </header>
+
+  <!-- ركن الأدعية والسكينة -->
+  <section class="grid" style="margin-top:0">
+    <div class="card full dua">
+      <div class="lamp">🕌</div>
+      <h2 style="justify-content:center">ركن الأدعية والسكينة</h2>
+      <p id="dua1">رَّبِّ أَدْخِلْنِي مُدْخَلَ صِدْقٍ وَأَخْرِجْنِي مُخْرَجَ صِدْقٍ وَاجْعَل لِّي مِن لَّدُنكَ سُلْطَانًا نَّصِيرًا</p>
+      <span class="src">سورة الإسراء – آية ٨٠</span>
+      <p id="dua2">اللَّهُمَّ إِنِّي أَسْأَلُكَ فَهْمَ النَّبِيِّينَ، وَحِفْظَ الْمُرْسَلِينَ، وَالْمَلَائِكَةِ الْمُقَرَّبِينَ، اللَّهُمَّ اجْعَلْ أَلْسِنَتَنَا عَامِرَةً بِذِكْرِكَ، وَقُلُوبَنَا بِخَشْيَتِكَ، وَأَسْرَارَنَا بِطَاعَتِكَ، إِنَّكَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ</p>
+      <div class="copy-row">
+        <button class="btn small ghost" data-copy="dua1">📋 نسخ الدعاء الأول</button>
+        <button class="btn small ghost" data-copy="dua2">📋 نسخ الدعاء الثاني</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- لوحة الإحصائيات -->
+  <section class="grid">
+    <div class="card full">
+      <h2><span class="icon3d">🏆</span> لوحة إنجازك</h2>
+      <div class="stats">
+        <div class="stat"><div class="e">🔥</div><div class="n" id="stStreak">0</div><div class="l">سلسلة الالتزام اليومي</div></div>
+        <div class="stat"><div class="e">⏱️</div><div class="n" id="stHours">0</div><div class="l">ساعات التركيز الكلية</div></div>
+        <div class="stat"><div class="e">✅</div><div class="n" id="stCleared">0</div><div class="l">دروس تم لمّها</div></div>
+        <div class="stat"><div class="e">⭐</div><div class="n" id="stLevel">1</div><div class="l">مستواك</div></div>
+      </div>
+      <div class="overall">
+        <div class="row"><span>نسبة إنجاز المتراكمات</span><span id="overallPct">0%</span></div>
+        <div class="bar"><i id="overallBar"></i></div>
+      </div>
+    </div>
+
+    <!-- مدير المتراكمات -->
+    <div class="card">
+      <h2><span class="icon3d">🗂️</span> مدير المتراكمات</h2>
+      <div class="form-row">
+        <input id="subName" type="text" placeholder="اسم المادة (مثال: فيزياء)" style="flex:2;min-width:140px">
+        <input id="subCount" type="number" min="1" placeholder="عدد الدروس" style="flex:1;min-width:90px">
+        <input id="subDeadline" type="date" style="flex:1;min-width:150px">
+        <button class="btn" id="addSub">＋ أضف</button>
+      </div>
+      <div id="subList"><div class="empty">لسه مفيش مواد.. ضيف أول مادة متأخر فيها 💪</div></div>
+    </div>
+
+    <!-- مهام اليوم -->
+    <div class="card">
+      <h2><span class="icon3d">📝</span> قائمة مهام اليوم</h2>
+      <div class="form-row">
+        <input id="todoText" type="text" placeholder="اكتب مهمة جديدة..." style="flex:2;min-width:150px">
+        <select id="todoPri" style="flex:1;min-width:110px">
+          <option value="urgent">🔴 عاجل</option>
+          <option value="important">🟠 مهم</option>
+          <option value="review">🟢 مراجعة</option>
+        </select>
+        <button class="btn" id="addTodo">＋ أضف</button>
+      </div>
+      <div id="todoList"><div class="empty">قائمتك فاضية.. ضيف مهمة وابدأ كسب الـ XP ⭐</div></div>
+      <p class="empty" style="padding:6px 0 0">اسحب المهام لإعادة ترتيبها ↕️ — عاجل: 15 XP · مهم: 10 XP · مراجعة: 5 XP</p>
+    </div>
+
+    <!-- مؤقت التركيز -->
+    <div class="card full">
+      <h2><span class="icon3d">⏳</span> مؤقت التركيز (بومودورو)</h2>
+      <div class="timer-wrap">
+        <div class="modes">
+          <button class="btn small" data-mode="25" id="m25">25 / 5</button>
+          <button class="btn small off" data-mode="50" id="m50">50 / 10</button>
+          <button class="btn small off" id="mCustom">مخصص</button>
+        </div>
+        <div class="custom-row" id="customRow" style="display:none">
+          تركيز <input id="cusFocus" type="number" min="1" value="40"> دقيقة · راحة <input id="cusBreak" type="number" min="1" value="8"> دقيقة
+        </div>
+        <div class="ring-box">
+          <svg viewBox="0 0 200 200">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#7c8cff"/><stop offset="100%" stop-color="#4de3c2"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="100" cy="100" r="88"></circle>
+            <circle class="ring-fg" id="ringFg" cx="100" cy="100" r="88" stroke-dasharray="553" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="ring-label">
+            <div class="t" id="timeLabel">25:00</div>
+            <div class="s" id="phaseLabel">جلسة تركيز 🎯</div>
+          </div>
+        </div>
+        <div class="timer-controls">
+          <button class="btn" id="startBtn">▶ ابدأ التركيز</button>
+          <button class="btn ghost" id="resetBtn">↺ تصفير</button>
+          <button class="btn ghost" id="zenBtn">🧘 وضع الزن الكامل</button>
+        </div>
+        <h2 style="margin:8px 0 0"><span class="icon3d">🎧</span> أصوات تساعدك على التركيز</h2>
+        <div class="sounds">
+          <div class="sound off" data-s="rain"><span class="e">🌧️</span><div class="col"><span class="n">مطر</span><input type="range" min="0" max="100" value="60"></div><button class="icon-btn tog">▶</button></div>
+          <div class="sound off" data-s="white"><span class="e">📻</span><div class="col"><span class="n">ضوضاء بيضاء</span><input type="range" min="0" max="100" value="50"></div><button class="icon-btn tog">▶</button></div>
+          <div class="sound off" data-s="lofi"><span class="e">🎹</span><div class="col"><span class="n">لوفاي هادئ</span><input type="range" min="0" max="100" value="55"></div><button class="icon-btn tog">▶</button></div>
+          <div class="sound off" data-s="cafe"><span class="e">☕</span><div class="col"><span class="n">أجواء كافيه</span><input type="range" min="0" max="100" value="55"></div><button class="icon-btn tog">▶</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>صُنع بحب لكل طالب بيلمّ متراكماته 💜 — بياناتك محفوظة على جهازك تلقائيًا</footer>
+</div>
+
+<!-- وضع الزن -->
+<div id="zen">
+  <div class="ring-box">
+    <svg viewBox="0 0 200 200">
+      <circle class="ring-bg" cx="100" cy="100" r="88"></circle>
+      <circle class="ring-fg" id="ringFgZen" cx="100" cy="100" r="88" stroke-dasharray="553" stroke-dashoffset="0"></circle>
+    </svg>
+    <div class="ring-label">
+      <div class="t" id="timeLabelZen">25:00</div>
+      <div class="s" id="phaseLabelZen">جلسة تركيز 🎯</div>
+    </div>
+  </div>
+  <div class="task" id="zenTask">ركّز على مهمتك الحالية 🎯</div>
+  <div style="display:flex;gap:10px">
+    <button class="btn" id="zenStart">▶ ابدأ</button>
+    <button class="btn ghost" id="zenExit">✕ خروج</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= الحالة والتخزين ================= */
+const KEY="lammStateV1";
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+let state={subjects:[],todos:[],theme:"dark",xp:0,focusMinutes:0,streak:{count:0,last:""},soundVol:{rain:60,white:50,lofi:55,cafe:55},soundOn:{rain:false,white:false,lofi:false,cafe:false}};
+try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);state=Object.assign(state,p);state.soundVol=Object.assign({rain:60,white:50,lofi:55,cafe:55},p.soundVol||{});state.soundOn=Object.assign({rain:false,white:false,lofi:false,cafe:false},p.soundOn||{});}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+/* ================= الثيمات ================= */
+const dots=document.querySelectorAll(".dot");
+function applyTheme(t){document.documentElement.setAttribute("data-theme",t);state.theme=t;
+  dots.forEach(d=>d.classList.toggle("active",d.dataset.t===t));save();}
+dots.forEach(d=>d.addEventListener("click",()=>applyTheme(d.dataset.t)));
+applyTheme(state.theme||"dark");
+
+/* ================= الكونفيتي ================= */
+const cv=document.getElementById("confettiCanvas"),cx=cv.getContext("2d");
+let parts=[],confettiRunning=false;
+function sizeCanvas(){cv.width=innerWidth;cv.height=innerHeight;}
+addEventListener("resize",sizeCanvas);sizeCanvas();
+function confetti(n){
+  n=n||90;
+  const colors=["#7c8cff","#4de3c2","#fb923c","#e879f9","#facc15","#34d399"];
+  for(let i=0;i<n;i++){
+    parts.push({x:innerWidth/2+(Math.random()-.5)*220,y:innerHeight*0.35,vx:(Math.random()-.5)*11,vy:-Math.random()*11-3,
+      s:Math.random()*8+4,c:colors[i%colors.length],r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,l:1});
+  }
+  if(!confettiRunning){confettiRunning=true;requestAnimationFrame(tick);}
+}
+function tick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(p=>p.l>0);
+  for(const p of parts){
+    p.vy+=.28;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l-=.008;
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.globalAlpha=Math.max(0,p.l);
+    cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.62);cx.restore();
+  }
+  if(parts.length){requestAnimationFrame(tick);}else{confettiRunning=false;cx.clearRect(0,0,cv.width,cv.height);}
+}
+
+/* ================= الاقتباسات ================= */
+const QUOTES=[
+"النجاح هو مجموع جهود صغيرة تتكرر كل يوم.",
+"ما طار طير وارتفع، إلا بجناحين: علمٌ وصبر.",
+"لا تؤجل درس اليوم إلى الغد، فالغد عنده دروسه.",
+"القافلة تسير خطوة خطوة، وأنت كمان.",
+"كل درس تلمّه دلوقتي، همّ بيتشال من على كتفك.",
+"الانضباط هو الجسر بين أهدافك وإنجازك.",
+"ابدأ من حيث أنت، استخدم ما لديك، واعمل ما تستطيع.",
+"التركيز ساعة واحدة يعادل يومًا من التشتت.",
+"مستقبلك بيتبني باللي بتعمله النهارده، مش بكرة.",
+"من جدّ وجد، ومن زرع حصد."
+];
+let qIdx=0;
+const quoteEl=document.getElementById("quoteText");
+document.getElementById("motivateBtn").addEventListener("click",()=>{
+  qIdx=(qIdx+1+Math.floor(Math.random()*(QUOTES.length-1)))%QUOTES.length;
+  quoteEl.style.opacity=0;
+  setTimeout(()=>{quoteEl.textContent=QUOTES[qIdx];quoteEl.style.opacity=1;},250);
+});
+
+/* ================= السلسلة والـ XP ================= */
+function bumpStreak(){
+  const t=todayStr();
+  if(state.streak.last===t)return;
+  const y=new Date();y.setDate(y.getDate()-1);
+  const ys=y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");
+  state.streak.count=(state.streak.last===ys)?state.streak.count+1:1;
+  state.streak.last=t;save();renderStats();
+}
+function addXP(n,x,y){
+  state.xp+=n;bumpStreak();renderStats();save();
+  const f=document.createElement("div");f.className="xp-float";f.textContent="+"+n+" XP";
+  f.style.left=(x||innerWidth/2)+"px";f.style.top=(y||innerHeight/2)+"px";
+  document.body.appendChild(f);setTimeout(()=>f.remove(),1100);
+}
+function renderStats(){
+  document.getElementById("navStreak").textContent=state.streak.count;
+  document.getElementById("stStreak").textContent=state.streak.count;
+  document.getElementById("navXP").textContent=state.xp+" XP";
+  document.getElementById("stHours").textContent=(state.focusMinutes/60).toFixed(1);
+  document.getElementById("stLevel").textContent=Math.floor(state.xp/100)+1;
+  let cleared=0,total=0;
+  state.subjects.forEach(s=>{cleared+=s.done;total+=s.total;});
+  document.getElementById("stCleared").textContent=cleared;
+  const pct=total?Math.round(cleared/total*100):0;
+  document.getElementById("overallPct").textContent=pct+"%";
+  requestAnimationFrame(()=>{document.getElementById("overallBar").style.width=pct+"%";});
+}
+
+/* ================= مدير المتراكمات ================= */
+const subList=document.getElementById("subList");
+function daysLeft(deadline){
+  const now=new Date();now.setHours(0,0,0,0);
+  const d=new Date(deadline+"T00:00:00");
+  return Math.round((d-now)/86400000);
+}
+function addSubject(){
+  const name=document.getElementById("subName").value.trim();
+  const count=parseInt(document.getElementById("subCount").value,10);
+  const dl=document.getElementById("subDeadline").value;
+  if(!name||!count||count<1||!dl){alert("اكتب اسم المادة وعدد الدروس وتاريخ التسليم الأول 🙏");return;}
+  state.subjects.push({id:Date.now(),name,total:count,done:0,deadline:dl});
+  document.getElementById("subName").value="";document.getElementById("subCount").value="";document.getElementById("subDeadline").value="";
+  save();renderSubjects();renderStats();
+}
+document.getElementById("addSub").addEventListener("click",addSubject);
+function renderSubjects(){
+  if(!state.subjects.length){subList.innerHTML='<div class="empty">لسه مفيش مواد.. ضيف أول مادة متأخر فيها 💪</div>';return;}
+  subList.innerHTML="";
+  state.subjects.forEach(s=>{
+    const rem=s.total-s.done, dl=daysLeft(s.deadline), pct=Math.round(s.done/s.total*100);
+    let plan;
+    if(rem===0){plan="🎉 خلصت المادة كلها! شاطر أوي.";}
+    else if(dl<0){plan="⚠️ عدّى الموعد! متبقي "+rem+" درس — ابدأ فورًا.";}
+    else if(dl===0){plan="⏰ آخر يوم! لازم تخلص "+rem+" درس النهارده.";}
+    else{
+      const per=Math.ceil(rem/dl);
+      plan="📅 خطة اللمّ: خلّص "+per+(per===1?" درس":" دروس")+" يوميًا عشان تخلص المادة في "+dl+(dl===1?" يوم":" أيام")+".";
+    }
+    const el=document.createElement("div");el.className="subject";
+    el.innerHTML=
+      '<div class="top"><span style="font-size:1.3rem">📖</span><span class="name"></span>'+
+      '<span style="margin-inline-start:auto;color:var(--muted);font-size:.82rem;font-weight:700">'+s.done+' / '+s.total+' درس</span></div>'+
+      '<div class="plan">'+plan+'</div>'+
+      '<div class="bar"><i style="width:0"></i></div>'+
+      '<div class="foot"><span class="pct">'+pct+'%</span>'+
+      (rem>0?'<button class="btn small done-one">✔ أنجزت درس</button>':'')+
+      '<button class="btn small ghost del" style="margin-inline-start:auto">🗑 حذف</button></div>';
+    el.querySelector(".name").textContent=s.name;
+    requestAnimationFrame(()=>{el.querySelector(".bar>i").style.width=pct+"%";});
+    const d1=el.querySelector(".done-one");
+    if(d1)d1.addEventListener("click",ev=>{
+      s.done++;save();renderSubjects();renderStats();
+      if(s.done>=s.total){confetti(140);addXP(20,ev.clientX,ev.clientY);}else{addXP(5,ev.clientX,ev.clientY);}
+    });
+    el.querySelector(".del").addEventListener("click",()=>{
+      state.subjects=state.subjects.filter(x=>x.id!==s.id);save();renderSubjects();renderStats();
+    });
+    subList.appendChild(el);
+  });
+}
+
+/* ================= مهام اليوم ================= */
+const todoList=document.getElementById("todoList");
+const PRI={urgent:{label:"عاجل",cls:"urgent",xp:15},important:{label:"مهم",cls:"important",xp:10},review:{label:"مراجعة",cls:"review",xp:5}};
+function addTodo(){
+  const txt=document.getElementById("todoText").value.trim();
+  if(!txt)return;
+  state.todos.push({id:Date.now(),text:txt,pri:document.getElementById("todoPri").value,done:false});
+  document.getElementById("todoText").value="";save();renderTodos();
+}
+document.getElementById("addTodo").addEventListener("click",addTodo);
+document.getElementById("todoText").addEventListener("keydown",e=>{if(e.key==="Enter")addTodo();});
+let dragId=null;
+function renderTodos(){
+  if(!state.todos.length){todoList.innerHTML='<div class="empty">قائمتك فاضية.. ضيف مهمة وابدأ كسب الـ XP ⭐</div>';return;}
+  todoList.innerHTML="";
+  state.todos.forEach(t=>{
+    const p=PRI[t.pri]||PRI.important;
+    const el=document.createElement("div");
+    el.className="todo"+(t.done?" done":"");el.draggable=true;el.dataset.id=t.id;
+    el.innerHTML='<button class="check'+(t.done?" on":"")+'">'+(t.done?"✔":"")+'</button>'+
+      '<span class="txt"></span><span class="tag '+p.cls+'">'+p.label+'</span>'+
+      '<button class="icon-btn del" title="حذف">🗑</button>';
+    el.querySelector(".txt").textContent=t.text;
+    el.querySelector(".check").addEventListener("click",ev=>{
+      t.done=!t.done;
+      if(t.done){confetti(60);addXP(p.xp,ev.clientX,ev.clientY);}
+      save();renderTodos();
+    });
+    el.querySelector(".del").addEventListener("click",()=>{
+      state.todos=state.todos.filter(x=>x.id!==t.id);save();renderTodos();
+    });
+    el.addEventListener("dragstart",()=>{dragId=t.id;el.classList.add("dragging");});
+    el.addEventListener("dragend",()=>{el.classList.remove("dragging");});
+    el.addEventListener("dragover",e=>e.preventDefault());
+    el.addEventListener("drop",e=>{
+      e.preventDefault();
+      if(dragId===t.id)return;
+      const from=state.todos.findIndex(x=>x.id===dragId);
+      const to=state.todos.findIndex(x=>x.id===t.id);
+      if(from<0||to<0)return;
+      const [m]=state.todos.splice(from,1);state.todos.splice(to,0,m);
+      save();renderTodos();
+    });
+    todoList.appendChild(el);
+  });
+}
+
+/* ================= مؤقت التركيز ================= */
+const CIRC=553;
+let focusMin=25,breakMin=5,phase="focus",secsLeft=25*60,totalSecs=25*60,timerInt=null;
+const timeLabel=document.getElementById("timeLabel"),phaseLabel=document.getElementById("phaseLabel");
+const ringFg=document.getElementById("ringFg"),ringFgZen=document.getElementById("ringFgZen");
+const timeLabelZen=document.getElementById("timeLabelZen"),phaseLabelZen=document.getElementById("phaseLabelZen");
+const startBtn=document.getElementById("startBtn"),zenStart=document.getElementById("zenStart");
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+function paintTimer(){
+  const off=CIRC*(1-secsLeft/totalSecs);
+  timeLabel.textContent=fmt(secsLeft);timeLabelZen.textContent=fmt(secsLeft);
+  phaseLabel.textContent=phase==="focus"?"جلسة تركيز 🎯":"وقت الراحة ☕";
+  phaseLabelZen.textContent=phaseLabel.textContent;
+  ringFg.style.strokeDashoffset=off;ringFgZen.style.strokeDashoffset=off;
+}
+function setMode(f,b){
+  focusMin=f;breakMin=b;phase="focus";secsLeft=f*60;totalSecs=f*60;stopTimer();paintTimer();
+}
+document.getElementById("m25").addEventListener("click",()=>{modeUI("m25");setMode(25,5);});
+document.getElementById("m50").addEventListener("click",()=>{modeUI("m50");setMode(50,10);});
+document.getElementById("mCustom").addEventListener("click",()=>{modeUI("mCustom");document.getElementById("customRow").style.display="flex";});
+function modeUI(id){
+  ["m25","m50","mCustom"].forEach(m=>document.getElementById(m).classList.toggle("off",m!==id));
+  document.getElementById("customRow").style.display=id==="mCustom"?"flex":"none";
+}
+document.getElementById("cusFocus").addEventListener("change",applyCustom);
+document.getElementById("cusBreak").addEventListener("change",applyCustom);
+function applyCustom(){
+  const f=Math.max(1,parseInt(document.getElementById("cusFocus").value,10)||40);
+  const b=Math.max(1,parseInt(document.getElementById("cusBreak").value,10)||8);
+  setMode(f,b);
+}
+function tickTimer(){
+  secsLeft--;
+  if(secsLeft<0){
+    if(phase==="focus"){
+      state.focusMinutes+=focusMin;bumpStreak();addXP(25,innerWidth/2,innerHeight/2);
+      confetti(160);phase="break";secsLeft=breakMin*60;totalSecs=breakMin*60;
+    }else{
+      phase="focus";secsLeft=focusMin*60;totalSecs=focusMin*60;
+    }
+  }
+  paintTimer();
+}
+function startTimer(){
+  if(timerInt)return;
+  ensureAudio();
+  timerInt=setInterval(tickTimer,1000);
+  startBtn.textContent="⏸ إيقاف مؤقت";zenStart.textContent="⏸ إيقاف مؤقت";
+}
+function stopTimer(){
+  clearInterval(timerInt);timerInt=null;
+  startBtn.textContent="▶ ابدأ التركيز";zenStart.textContent="▶ ابدأ";
+}
+startBtn.addEventListener("click",()=>timerInt?stopTimer():startTimer());
+zenStart.addEventListener("click",()=>timerInt?stopTimer():startTimer());
+document.getElementById("resetBtn").addEventListener("click",()=>setMode(focusMin,breakMin));
+const zen=document.getElementById("zen");
+document.getElementById("zenBtn").addEventListener("click",()=>{
+  const pending=state.todos.find(t=>!t.done);
+  document.getElementById("zenTask").textContent=pending?("مهمتك الحالية: "+pending.text):"ركّز على مهمتك الحالية 🎯";
+  zen.classList.add("open");
+  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+});
+document.getElementById("zenExit").addEventListener("click",()=>{
+  zen.classList.remove("open");
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+});
+
+/* ================= الأصوات المحيطة (Web Audio) ================= */
+let AC=null;
+const nodes={};
+function ensureAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();}
+function noiseBuffer(brown){
+  const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  let last=0;
+  for(let i=0;i<len;i++){
+    const w=Math.random()*2-1;
+    if(brown){last=(last+0.02*w)/1.02;d[i]=last*3.5;}else{d[i]=w;}
+  }
+  return buf;
+}
+function makeNoise(type){
+  const src=AC.createBufferSource();src.buffer=noiseBuffer(type==="cafe");src.loop=true;
+  const g=AC.createGain();g.gain.value=0;
+  let node=src;
+  if(type==="rain"){const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=1100;f.Q.value=.6;node.connect(f);node=f;}
+  else if(type==="cafe"){const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=520;node.connect(f);node=f;}
+  node.connect(g);g.connect(AC.destination);src.start();
+  return {src,g};
+}
+let lofiTimer=null,lofiGain=null;
+const CHORDS=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,349.2]];
+let chordIdx=0;
+function startLofi(){
+  lofiGain=AC.createGain();lofiGain.gain.value=0;
+  const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=900;
+  lofiGain.connect(f);f.connect(AC.destination);
+  const play=()=>{
+    if(!lofiGain)return;
+    const ch=CHORDS[chordIdx%CHORDS.length];chordIdx++;
+    ch.forEach(fr=>{
+      const o=AC.createOscillator();o.type="triangle";o.frequency.value=fr*(1+(Math.random()-.5)*.004);
+      const g=AC.createGain();const t=AC.currentTime;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.5);g.gain.linearRampToValueAtTime(0,t+3.4);
+      o.connect(g);g.connect(lofiGain);o.start(t);o.stop(t+3.6);
+    });
+  };
+  play();lofiTimer=setInterval(play,3400);
+}
+function stopLofi(){clearInterval(lofiTimer);lofiTimer=null;if(lofiGain){try{lofiGain.disconnect();}catch(e){}lofiGain=null;}}
+document.querySelectorAll(".sound").forEach(box=>{
+  const type=box.dataset.s,slider=box.querySelector("input"),tog=box.querySelector(".tog");
+  slider.value=state.soundVol[type];
+  function applyVol(){
+    const v=slider.value/100;
+    if(type==="lofi"&&lofiGain)lofiGain.gain.value=v*.8;
+    else if(nodes[type])nodes[type].g.gain.value=v*(type==="white"?.25:.5);
+  }
+  slider.addEventListener("input",()=>{state.soundVol[type]=slider.value;applyVol();save();});
+  function setOn(on){
+    state.soundOn[type]=on;save();
+    box.classList.toggle("off",!on);tog.textContent=on?"⏸":"▶";
+    ensureAudio();if(!AC)return;
+    if(type==="lofi"){if(on){if(!lofiGain)startLofi();applyVol();}else stopLofi();}
+    else{
+      if(on){if(!nodes[type])nodes[type]=makeNoise(type);applyVol();}
+      else if(nodes[type]){nodes[type].g.gain.value=0;try{nodes[type].src.stop();}catch(e){}delete nodes[type];}
+    }
+  }
+  tog.addEventListener("click",()=>setOn(box.classList.contains("off")));
+  if(state.soundOn[type])setOn(true);
+});
+
+/* ================= النسخ ================= */
+document.querySelectorAll("[data-copy]").forEach(b=>{
+  b.addEventListener("click",async()=>{
+    const t=document.getElementById(b.dataset.copy).textContent;
+    try{await navigator.clipboard.writeText(t);b.textContent="✅ اتنسخ!";}
+    catch(e){
+      const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
+      ta.select();document.execCommand("copy");ta.remove();b.textContent="✅ اتنسخ!";
+    }
+    setTimeout(()=>{b.textContent=b.dataset.copy==="dua1"?"📋 نسخ الدعاء الأول":"📋 نسخ الدعاء الثاني";},1800);
+  });
+});
+
+/* ================= تشغيل أولي ================= */
+renderSubjects();renderTodos();renderStats();paintTimer();
+</script>
+</body>
+</html>
